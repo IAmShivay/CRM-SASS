@@ -12,7 +12,7 @@ import BlogContent from '@/components/blog/BlogContent'
 export const revalidate = 600
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || ''
-const API_URL = process.env.NEXT_PUBLIC_API_URL || ''
+const API_URL = process.env.API_GATEWAY_URL || process.env.NEXT_PUBLIC_API_URL || ''
 
 interface BlogPageProps {
   params: Promise<{ slug: string }>

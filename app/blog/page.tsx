@@ -7,7 +7,7 @@ import Breadcrumb from '@/components/blog/Breadcrumb'
 export const revalidate = 300
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || ''
-const API_URL = process.env.NEXT_PUBLIC_API_URL || ''
+const API_URL = process.env.API_GATEWAY_URL || process.env.NEXT_PUBLIC_API_URL || ''
 
 export const metadata: Metadata = {
   title: 'Blog — ClearCRM | Tips, Guides & Insights for Business Growth',
