@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface QuotationItem {
   name: string
@@ -11,7 +11,7 @@ export interface QuotationItem {
 }
 
 export interface Quotation {
-  _id: string
+  id: string
   workspaceId: string
   quotationNumber: string
   clientName: string
@@ -44,13 +44,7 @@ export interface QuotationResponse {
   quotation: Quotation
 }
 
-export const quotationApi = createApi({
-  reducerPath: 'quotationApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/',
-    credentials: 'include',
-  }),
-  tagTypes: ['Quotation'],
+const quotationApi = api.injectEndpoints({
   endpoints: builder => ({
     getQuotations: builder.query<QuotationsResponse, { workspaceId: string; status?: string }>({
       query: ({ workspaceId, ...rest }) => {

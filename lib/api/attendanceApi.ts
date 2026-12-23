@@ -1,7 +1,7 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface AttendanceRecord {
-  _id: string
+  id: string
   userId: string
   workspaceId: string
   date: Date
@@ -42,7 +42,7 @@ export interface AttendanceRecord {
   isHoliday: boolean
   isWeekend: boolean
   shiftId?: {
-    _id: string
+    id: string
     name: string
     startTime: string
     endTime: string
@@ -57,7 +57,7 @@ export interface AttendanceRecord {
 export interface TodayAttendanceResponse {
   attendance: AttendanceRecord | null
   shift: {
-    _id: string
+    id: string
     name: string
     startTime: string
     endTime: string
@@ -101,13 +101,7 @@ export interface AttendanceQuery {
   workspaceId: string
 }
 
-export const attendanceApi = createApi({
-  reducerPath: 'attendanceApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/attendance',
-    credentials: 'include',
-  }),
-  tagTypes: ['Attendance', 'TodayAttendance', 'Employees'],
+const attendanceApi = api.injectEndpoints({
   endpoints: builder => ({
     getTodayAttendance: builder.query<
       TodayAttendanceResponse,
@@ -116,7 +110,7 @@ export const attendanceApi = createApi({
       query: params => {
         const searchParams = new URLSearchParams()
         searchParams.append('workspaceId', params.workspaceId)
-        return `/today?${searchParams.toString()}`
+        return `api/attendance/today?${searchParams.toString()}`
       },
       providesTags: ['TodayAttendance'],
     }),
@@ -140,7 +134,7 @@ export const attendanceApi = createApi({
             searchParams.append(key, value.toString())
           }
         })
-        return `?${searchParams.toString()}`
+        return `api/attendance?${searchParams.toString()}`
       },
       providesTags: ['Attendance'],
     }),
@@ -154,14 +148,14 @@ export const attendanceApi = createApi({
       AttendanceActionRequest & { workspaceId: string }
     >({
       query: action => ({
-        url: '',
+        url: 'api/attendance',
         method: 'POST',
         body: action,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
         dispatch(
-          attendanceApi.util.invalidateTags(['TodayAttendance', 'Attendance'])
+          api.util.invalidateTags(['TodayAttendance', 'Attendance'])
         )
       },
     }),
@@ -203,28 +197,28 @@ export const attendanceApi = createApi({
             searchParams.append(key, value)
           }
         })
-        return `/summary?${searchParams.toString()}`
+        return `api/attendance/summary?${searchParams.toString()}`
       },
       providesTags: ['Attendance'],
     }),
 
-    getEmployees: builder.query<
+    getAttendanceEmployees: builder.query<
       {
         employees: Array<{
-          _id: string
+          id: string
           userId: string
           fullName: string
           email: string
           avatar?: string
           role: {
-            _id: string
+            id: string
             name: string
           }
           joinedAt: string
           status: string
           lastActive?: string
           todayAttendance?: {
-            _id: string
+            id: string
             status: string
             clockIn: string
             clockOut?: string
@@ -256,7 +250,7 @@ export const attendanceApi = createApi({
           }
         })
         return {
-          url: `../employees?${searchParams.toString()}`,
+          url: `api/employees?${searchParams.toString()}`,
           method: 'GET',
         }
       },
@@ -270,5 +264,5 @@ export const {
   useGetAttendanceRecordsQuery,
   useAttendanceActionMutation,
   useGetAttendanceSummaryQuery,
-  useGetEmployeesQuery,
+  useGetAttendanceEmployeesQuery,
 } = attendanceApi

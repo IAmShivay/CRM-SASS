@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { isModuleDisabled } from '@/lib/config/modules'
 import { useState } from 'react'
 import {
   LayoutDashboard,
@@ -423,6 +424,7 @@ export function Sidebar({
   }
 
   const filteredNavigation = navigation.filter(item => {
+    if (isModuleDisabled(item.id) || isModuleDisabled(item.category) || isModuleDisabled(item.parent)) return false
     if (!item.permission) return true
     if (item.category === 'section' && item.id) {
       const children = navigation.filter(n => n.parent === item.id)
@@ -505,6 +507,7 @@ export function Sidebar({
       <Link
         key={item.href + item.name}
         href={item.href}
+        data-tour={`sidebar-${item.href.replace('/', '').replace(/\//g, '-') || 'home'}`}
         className={cn(
           'group relative flex items-center overflow-hidden rounded-xl px-3 py-3 text-sm font-medium transition-all duration-300',
           isSubItem && 'ml-6 rounded-lg py-2.5',

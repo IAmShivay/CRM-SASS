@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export type CampaignChannel = 'email' | 'whatsapp' | 'sms' | 'ai_reply'
 
@@ -15,7 +15,7 @@ export interface CampaignStep {
 }
 
 export interface Campaign {
-  _id: string
+  id: string
   workspaceId: string
   name: string
   description?: string
@@ -35,10 +35,7 @@ interface CampaignResponse {
   campaign: Campaign
 }
 
-export const campaignApi = createApi({
-  reducerPath: 'campaignApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['Campaign'],
+const campaignApi = api.injectEndpoints({
   endpoints: builder => ({
     getCampaigns: builder.query<CampaignsResponse, { workspaceId: string }>({
       query: ({ workspaceId }) => `api/campaigns?workspaceId=${workspaceId}`,

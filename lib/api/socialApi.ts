@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface SocialAccount {
   id: string
@@ -74,10 +74,7 @@ interface GenerateResponse {
   platform: string
 }
 
-export const socialApi = createApi({
-  reducerPath: 'socialApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['SocialAccount', 'SocialPost'],
+const socialApi = api.injectEndpoints({
   endpoints: builder => ({
     getSocialAccounts: builder.query<AccountsResponse, { workspaceId: string }>(
       {
@@ -110,7 +107,7 @@ export const socialApi = createApi({
       string
     >({
       query: id => ({
-        url: `api/social/accounts?id=${id}`,
+        url: `api/social/accounts/${id}`,
         method: 'DELETE',
       }),
       invalidatesTags: ['SocialAccount'],

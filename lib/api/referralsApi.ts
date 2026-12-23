@@ -1,7 +1,7 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface Referral {
-  _id: string
+  id: string
   referrerId: string
   referrerWorkspaceId: string
   referredUserId?: string
@@ -32,10 +32,7 @@ export interface ValidateReferralResponse {
   referrerId?: string
 }
 
-export const referralsApi = createApi({
-  reducerPath: 'referralsApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['Referral'],
+const referralsApi = api.injectEndpoints({
   endpoints: builder => ({
     getReferrals: builder.query<ReferralsResponse, { workspaceId: string }>({
       query: ({ workspaceId }) => `api/referrals?workspaceId=${workspaceId}`,

@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface BlogAuthor {
   name: string
@@ -7,7 +7,7 @@ export interface BlogAuthor {
 }
 
 export interface Blog {
-  _id: string
+  id: string
   title: string
   slug: string
   content: string
@@ -28,7 +28,7 @@ export interface Blog {
 }
 
 export interface BlogCategory {
-  _id: string
+  id: string
   name: string
   slug: string
   description?: string
@@ -73,10 +73,7 @@ export interface CreateBlogBody {
   metaDescription?: string
 }
 
-export const blogApi = createApi({
-  reducerPath: 'blogApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['Blog', 'BlogCategory'],
+const blogApi = api.injectEndpoints({
   endpoints: builder => ({
     getBlogs: builder.query<
       BlogsResponse,
@@ -93,7 +90,7 @@ export const blogApi = createApi({
       providesTags: ['Blog'],
     }),
     getBlog: builder.query<BlogResponse, string>({
-      query: slug => `api/blogs/${slug}`,
+      query: slug => `api/blogs/slug/${slug}`,
       providesTags: (result, error, slug) => [{ type: 'Blog', id: slug }],
     }),
     createBlog: builder.mutation<{ blog: Blog }, CreateBlogBody>({
@@ -105,7 +102,7 @@ export const blogApi = createApi({
       invalidatesTags: (result, error, { slug }) => [{ type: 'Blog', id: slug }, 'Blog'],
     }),
     deleteBlog: builder.mutation<{ message: string }, string>({
-      query: slug => ({ url: `api/blogs/${slug}`, method: 'DELETE' }),
+      query: id => ({ url: `api/blogs/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Blog'],
     }),
     getCategories: builder.query<CategoriesResponse, void>({

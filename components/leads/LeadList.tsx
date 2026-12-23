@@ -76,7 +76,7 @@ import {
   useBulkDeleteLeadsMutation,
   useImportLeadsMutation,
   useGetWorkspaceMembersQuery,
-  useGetTagsQuery,
+  useGetWorkspaceTagsQuery,
 } from '@/lib/api/mongoApi'
 import { useConvertLeadToContactMutation } from '@/lib/api/contactsApi'
 import { LeadDetailsSheet } from './LeadDetailsSheet'
@@ -146,7 +146,7 @@ export function LeadList() {
     currentWorkspace?.id || '',
     { skip: !currentWorkspace?.id }
   )
-  const { data: tagsData } = useGetTagsQuery(currentWorkspace?.id || '', {
+  const { data: tagsData } = useGetWorkspaceTagsQuery(currentWorkspace?.id || '', {
     skip: !currentWorkspace?.id,
   })
 
@@ -458,7 +458,7 @@ export function LeadList() {
                 Add Lead
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Lead</DialogTitle>
                 <DialogDescription>
@@ -864,7 +864,7 @@ export function LeadList() {
                         lead.tagIds.length > 0 ? (
                           lead.tagIds.slice(0, 2).map((tag: any) => (
                             <Badge
-                              key={tag.id || tag._id || tag.name}
+                              key={tag.id || tag.name}
                               variant="outline"
                               className="text-xs"
                               style={{

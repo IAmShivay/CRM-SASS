@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 import { logout } from '@/lib/slices/authSlice'
 import { clearPersistedData } from '@/lib/middleware/persistenceMiddleware'
 
@@ -30,61 +30,47 @@ export interface VerifyResponse {
   workspace?: any
 }
 
-export const authApi = createApi({
-  reducerPath: 'authApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/auth',
-    credentials: 'include', // Include cookies for authentication
-    prepareHeaders: headers => {
-      headers.set('Content-Type', 'application/json')
-      return headers
-    },
-  }),
-  tagTypes: ['Auth'],
+const authApi = api.injectEndpoints({
   endpoints: builder => ({
     login: builder.mutation<AuthResponse, LoginRequest>({
       query: credentials => ({
-        url: 'login',
+        url: 'api/auth/login',
         method: 'POST',
         body: credentials,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(authApi.util.invalidateTags(['Auth']))
+        dispatch(api.util.invalidateTags(['Auth']))
       },
     }),
     signup: builder.mutation<AuthResponse, SignupRequest>({
       query: userData => ({
-        url: 'signup',
+        url: 'api/auth/signup',
         method: 'POST',
         body: userData,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(authApi.util.invalidateTags(['Auth']))
+        dispatch(api.util.invalidateTags(['Auth']))
       },
     }),
     logout: builder.mutation<AuthResponse, void>({
       query: () => ({
-        url: 'logout',
+        url: 'api/auth/logout',
         method: 'POST',
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
           await queryFulfilled
         } catch {
-          // Clear state even if API call fails
         }
         dispatch(logout())
-        dispatch(authApi.util.invalidateTags(['Auth']))
+        dispatch(api.util.invalidateTags(['Auth']))
         clearPersistedData()
       },
     }),
     verify: builder.query<VerifyResponse, void>({
-      query: () => ({
-        url: 'verify',
-        method: 'POST',
-      }),
+      query: () => 'api/auth/verify',
       providesTags: ['Auth'],
     }),
   }),

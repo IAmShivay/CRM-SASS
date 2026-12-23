@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { LEAVE_REQUEST_TYPES, leaveTypeLabel } from '@/lib/config/leave'
 import {
   Dialog,
   DialogContent,
@@ -150,7 +151,7 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
     if (typeof req.leavePolicyId === 'object' && req.leavePolicyId?.name) {
       return req.leavePolicyId.name
     }
-    return req.leaveType
+    return leaveTypeLabel(req.leaveType)
   }
 
   const getStatusBadge = (status: string) => {
@@ -239,7 +240,6 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
         endDate: requestForm.endDate.toISOString(),
         totalDays: calculateDays(requestForm.startDate, requestForm.endDate),
         reason: requestForm.reason,
-        leavePolicyId: requestForm.leaveType,
       }).unwrap()
 
       toast.success('Leave request submitted successfully')
@@ -306,17 +306,11 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
                     <SelectValue placeholder="Select leave type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Annual Leave">Annual Leave</SelectItem>
-                    <SelectItem value="Sick Leave">Sick Leave</SelectItem>
-                    <SelectItem value="Personal Leave">
-                      Personal Leave
-                    </SelectItem>
-                    <SelectItem value="Maternity Leave">
-                      Maternity Leave
-                    </SelectItem>
-                    <SelectItem value="Emergency Leave">
-                      Emergency Leave
-                    </SelectItem>
+                    {LEAVE_REQUEST_TYPES.map(type => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -511,9 +505,11 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="Annual Leave">Annual Leave</SelectItem>
-            <SelectItem value="Sick Leave">Sick Leave</SelectItem>
-            <SelectItem value="Personal Leave">Personal Leave</SelectItem>
+            {LEAVE_REQUEST_TYPES.map(type => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -606,7 +602,7 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
               </TableHeader>
               <TableBody>
                 {filteredRequests.map(request => (
-                  <TableRow key={request._id}>
+                  <TableRow key={request.id}>
                     <TableCell>
                       <div className="flex items-center space-x-3">
                         <Avatar className="h-8 w-8">
@@ -662,7 +658,7 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
                               <DropdownMenuItem
                                 disabled={isUpdating}
                                 onClick={() =>
-                                  handleApproveRequest(request._id)
+                                  handleApproveRequest(request.id)
                                 }
                               >
                                 {isUpdating ? (
@@ -673,14 +669,14 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
                                 Approve
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                onClick={() => setRejectDialogId(request._id)}
+                                onClick={() => setRejectDialogId(request.id)}
                               >
                                 <XCircle className="mr-2 h-4 w-4" />
                                 Reject
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 disabled={isDeleting}
-                                onClick={() => handleDeleteRequest(request._id)}
+                                onClick={() => handleDeleteRequest(request.id)}
                                 className="text-red-600"
                               >
                                 {isDeleting ? (
@@ -788,11 +784,11 @@ export function LeaveManagement({ activeTab }: LeaveManagementProps) {
       statsData.leaveTypeBreakdown.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2">
           {statsData.leaveTypeBreakdown.map(item => (
-            <Card key={item._id}>
+            <Card key={item.id}>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
                   <Badge className="bg-blue-100 text-blue-800">
-                    {item._id}
+                    {item.id}
                   </Badge>
                 </CardTitle>
               </CardHeader>

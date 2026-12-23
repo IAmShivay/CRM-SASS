@@ -78,6 +78,7 @@ import { RoleForm } from '@/components/roles/RoleForm'
 import { getPermissionsForAPI } from '@/lib/permissions/constants'
 import { usePermissions, Permission } from '@/hooks/usePermissions'
 import { AccessDenied } from '@/components/ui/access-denied'
+import { Switch } from '@/components/ui/switch'
 
 interface WorkspaceMember {
   id: string
@@ -164,14 +165,35 @@ export default function WorkspaceSettingsPage() {
   )
   const [workspaceDescription, setWorkspaceDescription] = useState('')
   const [workspaceSlug, setWorkspaceSlug] = useState('')
+  const [autoCreateDeal, setAutoCreateDeal] = useState(false)
 
   useEffect(() => {
     if (workspaceDetails) {
       setWorkspaceName(workspaceDetails.name)
       setWorkspaceDescription(workspaceDetails.description || '')
       setWorkspaceSlug(workspaceDetails.slug || '')
+      setAutoCreateDeal(Boolean(workspaceDetails.settings?.autoCreateDeal))
     }
   }, [workspaceDetails])
+
+  const handleToggleAutoCreateDeal = async (checked: boolean) => {
+    if (!currentWorkspace?.id) return
+    setAutoCreateDeal(checked)
+    try {
+      await updateWorkspace({
+        id: currentWorkspace.id,
+        settings: { autoCreateDeal: checked },
+      }).unwrap()
+      toast.success(
+        checked
+          ? 'New leads will now create a deal automatically'
+          : 'Automatic deal creation turned off'
+      )
+    } catch (error: any) {
+      setAutoCreateDeal(!checked)
+      toast.error(error?.data?.message || 'Failed to update setting')
+    }
+  }
 
   useEffect(() => {
     if (roles && roles.length > 0 && !inviteRole) {
@@ -490,6 +512,37 @@ export default function WorkspaceSettingsPage() {
             </Card>
           )}
 
+          {activeTab === 'general' && (
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle>Sales Automation</CardTitle>
+                <CardDescription>
+                  Keep your pipeline in sync with incoming leads.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="autoCreateDeal">
+                      Auto-create deal for new leads
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                      Every new lead (form, API, Meta/Google/LinkedIn lead forms)
+                      gets a deal in the first stage of your default pipeline.
+                      A &quot;Sales Pipeline&quot; is created if none exists.
+                    </p>
+                  </div>
+                  <Switch
+                    id="autoCreateDeal"
+                    checked={autoCreateDeal}
+                    onCheckedChange={handleToggleAutoCreateDeal}
+                    disabled={updateLoading || workspaceLoading}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {activeTab === 'members' && (
             <Card>
               <CardHeader>
@@ -622,7 +675,7 @@ export default function WorkspaceSettingsPage() {
                                       try {
                                         await removeMember({
                                           workspaceId: currentWorkspace?.id,
-                                          memberId: member.id || member._id,
+                                          memberId: member.id,
                                         }).unwrap()
                                         toast.success('Member removed')
                                       } catch (err: any) {
@@ -645,7 +698,7 @@ export default function WorkspaceSettingsPage() {
                                       try {
                                         await resendInvitation({
                                           workspaceId: currentWorkspace?.id,
-                                          inviteId: member.id || member._id,
+                                          inviteId: member.id,
                                         }).unwrap()
                                         toast.success('Invitation resent')
                                       } catch (err: any) {
@@ -665,7 +718,7 @@ export default function WorkspaceSettingsPage() {
                                       try {
                                         await cancelInvitation({
                                           workspaceId: currentWorkspace?.id,
-                                          inviteId: member.id || member._id,
+                                          inviteId: member.id,
                                         }).unwrap()
                                         toast.success('Invitation cancelled')
                                       } catch (err: any) {

@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface UserPreferences {
   theme?: {
@@ -51,20 +51,10 @@ export interface PreferencesResponse {
   message?: string
 }
 
-export const userPreferencesApi = createApi({
-  reducerPath: 'userPreferencesApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/users/preferences',
-    credentials: 'include', // Use cookies instead of Authorization header
-    prepareHeaders: headers => {
-      headers.set('Content-Type', 'application/json')
-      return headers
-    },
-  }),
-  tagTypes: ['UserPreferences'],
+const userPreferencesApi = api.injectEndpoints({
   endpoints: builder => ({
     getUserPreferences: builder.query<PreferencesResponse, void>({
-      query: () => '',
+      query: () => 'api/users/preferences',
       providesTags: ['UserPreferences'],
     }),
     updateUserPreferences: builder.mutation<
@@ -72,13 +62,13 @@ export const userPreferencesApi = createApi({
       UserPreferences
     >({
       query: preferences => ({
-        url: '',
+        url: 'api/users/preferences',
         method: 'PUT',
         body: preferences,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(userPreferencesApi.util.invalidateTags(['UserPreferences']))
+        dispatch(api.util.invalidateTags(['UserPreferences']))
       },
     }),
     patchUserPreferences: builder.mutation<
@@ -86,13 +76,13 @@ export const userPreferencesApi = createApi({
       Partial<UserPreferences>
     >({
       query: preferences => ({
-        url: '',
+        url: 'api/users/preferences',
         method: 'PATCH',
         body: preferences,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(userPreferencesApi.util.invalidateTags(['UserPreferences']))
+        dispatch(api.util.invalidateTags(['UserPreferences']))
       },
     }),
   }),

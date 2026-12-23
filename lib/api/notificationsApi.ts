@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface Notification {
   id: string
@@ -39,17 +39,7 @@ export interface MarkNotificationRequest {
   workspaceId: string
 }
 
-export const notificationsApi = createApi({
-  reducerPath: 'notificationsApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/notifications',
-    credentials: 'include',
-    prepareHeaders: headers => {
-      headers.set('Content-Type', 'application/json')
-      return headers
-    },
-  }),
-  tagTypes: ['Notification'],
+const notificationsApi = api.injectEndpoints({
   endpoints: builder => ({
     getNotifications: builder.query<NotificationsResponse, NotificationFilters>(
       {
@@ -71,7 +61,7 @@ export const notificationsApi = createApi({
             params.append('entityType', entityType)
           }
 
-          return `?${params}`
+          return `api/notifications?${params}`
         },
         providesTags: ['Notification'],
       }
@@ -81,14 +71,21 @@ export const notificationsApi = createApi({
       { success: boolean; result: boolean | number; message: string },
       MarkNotificationRequest
     >({
-      query: ({ notificationId, action, workspaceId }) => ({
-        url: '',
-        method: 'PATCH',
-        body: { notificationId, action, workspaceId },
-      }),
+      query: ({ notificationId, action, workspaceId }) =>
+        action === 'markAllAsRead'
+          ? {
+              url: `api/notifications/mark-all-read?workspaceId=${workspaceId}`,
+              method: 'POST',
+              body: { workspaceId },
+            }
+          : {
+              url: `api/notifications/${notificationId}/read?workspaceId=${workspaceId}`,
+              method: 'PUT',
+              body: { workspaceId },
+            },
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(notificationsApi.util.invalidateTags(['Notification']))
+        dispatch(api.util.invalidateTags(['Notification']))
       },
     }),
   }),

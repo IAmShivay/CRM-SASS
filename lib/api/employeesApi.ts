@@ -1,17 +1,17 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface Employee {
-  _id: string
+  id: string
   userId: string
   fullName: string
   email: string
   avatar?: string
-  role: { _id: string; name: string }
+  role: { id: string; name: string }
   joinedAt: string
   status: string
   lastActive?: string
   todayAttendance?: {
-    _id: string
+    id: string
     status: string
     clockIn?: string
     clockOut?: string
@@ -36,10 +36,7 @@ export interface CreateEmployeeBody {
   startDate?: string
 }
 
-export const employeesApi = createApi({
-  reducerPath: 'employeesApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['Employee'],
+const employeesApi = api.injectEndpoints({
   endpoints: builder => ({
     getEmployees: builder.query<
       EmployeesResponse,

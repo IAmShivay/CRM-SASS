@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export type SequenceChannel = 'email' | 'whatsapp' | 'sms' | 'ai_reply'
 
@@ -15,7 +15,7 @@ export interface SequenceStep {
 }
 
 export interface EmailSequence {
-  _id: string
+  id: string
   workspaceId: string
   name: string
   description?: string
@@ -27,7 +27,7 @@ export interface EmailSequence {
 }
 
 export interface SequenceEnrollment {
-  _id: string
+  id: string
   sequenceId: string
   leadId?: string
   contactId?: string
@@ -47,10 +47,7 @@ export interface SequenceDetailResponse {
   enrollments: SequenceEnrollment[]
 }
 
-export const emailSequencesApi = createApi({
-  reducerPath: 'emailSequencesApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['EmailSequence', 'SequenceEnrollment'],
+const emailSequencesApi = api.injectEndpoints({
   endpoints: builder => ({
     getSequences: builder.query<SequencesResponse, { workspaceId: string }>({
       query: ({ workspaceId }) =>

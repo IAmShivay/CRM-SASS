@@ -44,7 +44,7 @@ import { useAppSelector } from '@/lib/hooks'
 import { useWorkspaceFormatting } from '@/lib/utils/workspace-formatting'
 import {
   useGetLeadStatusesQuery,
-  useGetTagsQuery,
+  useGetWorkspaceTagsQuery,
   useUpdateLeadMutation,
   useGetWorkspaceMembersQuery,
 } from '@/lib/api/mongoApi'
@@ -54,6 +54,8 @@ import {
   validateCustomFields,
 } from '@/lib/validation/leadValidation'
 import { LeadActivityHistory } from './LeadActivityHistory'
+import Link from 'next/link'
+import { useGetDealsQuery } from '@/lib/api/dealsApi'
 
 interface Lead {
   id: string
@@ -113,6 +115,15 @@ export function LeadDetailsSheet({
   const [newCustomField, setNewCustomField] = useState({ key: '', value: '' })
 
   const { currentWorkspace } = useAppSelector(state => state.workspace)
+  const { data: linkedDeals } = useGetDealsQuery(
+    { workspaceId: currentWorkspace?.id || '', leadId: lead?.id, limit: 1 },
+    { skip: !currentWorkspace?.id || !lead?.id }
+  )
+  const linkedDeal = linkedDeals?.deals?.[0]
+  const linkedDealStage =
+    linkedDeal && typeof linkedDeal.stageId === 'object'
+      ? linkedDeal.stageId.name
+      : undefined
   const { formatCurrency, getTimeAgo, formatDateTime, getCurrencyCode } =
     useWorkspaceFormatting()
 
@@ -124,7 +135,7 @@ export function LeadDetailsSheet({
       skip: !currentWorkspace?.id,
     }
   )
-  const { data: tagsData } = useGetTagsQuery(currentWorkspace?.id || '', {
+  const { data: tagsData } = useGetWorkspaceTagsQuery(currentWorkspace?.id || '', {
     skip: !currentWorkspace?.id,
   })
   const { data: membersData } = useGetWorkspaceMembersQuery(
@@ -145,7 +156,7 @@ export function LeadDetailsSheet({
       const tagIds = Array.isArray(lead.tagIds)
         ? lead.tagIds.map((tag: any) => {
             if (typeof tag === 'string') return tag
-            const id = tag.id || tag._id
+            const id = tag.id
             return id?.toString ? id.toString() : id
           })
         : []
@@ -155,7 +166,7 @@ export function LeadDetailsSheet({
           ? lead.statusId
           : (
               (lead.statusId as any)?.id ||
-              (lead.statusId as any)?._id ||
+              (lead.statusId as any)?.id ||
               ''
             ).toString()
 
@@ -163,7 +174,7 @@ export function LeadDetailsSheet({
         typeof lead.assignedTo === 'string'
           ? lead.assignedTo
           : (lead.assignedTo as any)?.id ||
-            (lead.assignedTo as any)?._id ||
+            (lead.assignedTo as any)?.id ||
             'unassigned'
 
       setSelectedTags(tagIds)
@@ -261,20 +272,20 @@ export function LeadDetailsSheet({
     // Reset to original values with proper ID extraction
     const tagIds = Array.isArray(lead.tagIds)
       ? lead.tagIds.map((tag: any) =>
-          typeof tag === 'string' ? tag : tag.id || tag._id
+          typeof tag === 'string' ? tag : tag.id
         )
       : []
 
     const statusId =
       typeof lead.statusId === 'string'
         ? lead.statusId
-        : (lead.statusId as any)?.id || (lead.statusId as any)?._id || ''
+        : (lead.statusId as any)?.id || ''
 
     const assignedUserId =
       typeof lead.assignedTo === 'string'
         ? lead.assignedTo
         : (lead.assignedTo as any)?.id ||
-          (lead.assignedTo as any)?._id ||
+          (lead.assignedTo as any)?.id ||
           'unassigned'
 
     setSelectedTags(tagIds)
@@ -334,6 +345,14 @@ export function LeadDetailsSheet({
                 </>
               ) : (
                 <>
+                  {linkedDeal && (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/deals">
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        Deal{linkedDealStage ? ` · ${linkedDealStage}` : ''}
+                      </Link>
+                    </Button>
+                  )}
                   <LeadActivityHistory leadId={lead.id} leadName={lead.name} />
                   <Button
                     variant="outline"

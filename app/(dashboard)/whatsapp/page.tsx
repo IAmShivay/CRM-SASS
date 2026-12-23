@@ -7,9 +7,9 @@ import {
   useCreateAccountMutation,
   useUpdateAccountMutation,
   useDeleteAccountMutation,
-  useGetTemplatesQuery,
-  useCreateTemplateMutation,
-  useDeleteTemplateMutation,
+  useGetWhatsAppTemplatesQuery,
+  useCreateWhatsAppTemplateMutation,
+  useDeleteWhatsAppTemplateMutation,
   useSubmitTemplateMutation,
   useSyncTemplatesMutation,
   useGetConversationsQuery,
@@ -181,7 +181,7 @@ export default function WhatsAppPage() {
     refetch: accountsRefetch,
   } = useGetAccountsQuery({ workspaceId }, { skip: !currentWorkspace })
   const { data: templatesData, isLoading: templatesLoading } =
-    useGetTemplatesQuery({ workspaceId }, { skip: !currentWorkspace })
+    useGetWhatsAppTemplatesQuery({ workspaceId }, { skip: !currentWorkspace })
   const { data: conversationsData, isLoading: conversationsLoading } =
     useGetConversationsQuery(
       { workspaceId },
@@ -194,8 +194,8 @@ export default function WhatsAppPage() {
     useUpdateAccountMutation()
   const [deleteAccount] = useDeleteAccountMutation()
   const [createTemplate, { isLoading: creatingTemplate }] =
-    useCreateTemplateMutation()
-  const [deleteTemplate] = useDeleteTemplateMutation()
+    useCreateWhatsAppTemplateMutation()
+  const [deleteTemplate] = useDeleteWhatsAppTemplateMutation()
   const [submitTemplate] = useSubmitTemplateMutation()
   const [syncTemplates, { isLoading: syncing }] = useSyncTemplatesMutation()
   const [broadcast, { isLoading: broadcasting }] = useBroadcastMutation()
@@ -232,7 +232,7 @@ export default function WhatsAppPage() {
     try {
       const result = await syncTemplates({
         workspaceId,
-        accountId: accounts[0]._id,
+        accountId: accounts[0].id,
       }).unwrap()
       toast.success(`Synced ${result.synced} templates`)
     } catch {
@@ -259,45 +259,27 @@ export default function WhatsAppPage() {
   }
 
   async function handleCreateTemplate() {
-    const components: object[] = []
-    if (templateForm.headerType !== 'NONE') {
-      if (templateForm.headerType === 'TEXT') {
-        components.push({
-          type: 'HEADER',
-          format: 'TEXT',
-          text: templateForm.headerContent,
-        })
-      } else {
-        components.push({ type: 'HEADER', format: templateForm.headerType })
-      }
-    }
-    if (templateForm.body) {
-      components.push({ type: 'BODY', text: templateForm.body })
-    }
-    if (templateForm.footer) {
-      components.push({ type: 'FOOTER', text: templateForm.footer })
-    }
-    if (templateForm.buttons.length > 0) {
-      components.push({
-        type: 'BUTTONS',
-        buttons: templateForm.buttons.map(b => {
-          if (b.type === 'QUICK_REPLY') {
-            return { type: 'QUICK_REPLY', text: b.text }
-          }
-          if (b.type === 'URL') {
-            return { type: 'URL', text: b.text, url: b.url }
-          }
-          return { type: 'PHONE_NUMBER', text: b.text, phone_number: b.phone }
-        }),
-      })
+    if (accounts.length === 0) {
+      toast.error('Connect a WhatsApp account first')
+      return
     }
     try {
       await createTemplate({
         workspaceId,
+        accountId: accounts[0].id,
         name: templateForm.name,
         category: templateForm.category,
         language: templateForm.language,
-        components,
+        headerType: templateForm.headerType,
+        headerContent: templateForm.headerContent || undefined,
+        bodyText: templateForm.body,
+        footerText: templateForm.footer || undefined,
+        buttons: templateForm.buttons.map(b => ({
+          type: b.type,
+          text: b.text,
+          url: b.type === 'URL' ? b.url : undefined,
+          phoneNumber: b.type === 'PHONE_NUMBER' ? b.phone : undefined,
+        })),
       }).unwrap()
       toast.success('Template created')
       setTemplateSheetOpen(false)
@@ -324,7 +306,7 @@ export default function WhatsAppPage() {
   }
 
   function openEditAccount(account: (typeof accounts)[0]) {
-    setEditingAccountId(account._id)
+    setEditingAccountId(account.id)
     setAccountForm({
       name: account.displayName || account.name,
       phoneNumber: account.phoneNumber,
@@ -473,7 +455,8 @@ export default function WhatsAppPage() {
     }
     try {
       await updateBotFlow({
-        id: editingBotFlow._id || editingBotFlow.id!,
+        id: editingBotFlow.id,
+        workspaceId,
         steps,
         triggerKeywords,
         name: botFlowForm.name || editingBotFlow.name,
@@ -500,7 +483,8 @@ export default function WhatsAppPage() {
   async function handleToggleBotFlow(flow: WhatsAppBotFlowResponse) {
     try {
       await updateBotFlow({
-        id: flow._id || flow.id!,
+        id: flow.id,
+        workspaceId,
         isActive: !flow.isActive,
       }).unwrap()
       toast.success(
@@ -594,12 +578,12 @@ export default function WhatsAppPage() {
                       const isSelected = selectedPhone === conv.contactPhone
                       return (
                         <button
-                          key={conv._id}
+                          key={conv.id}
                           onClick={() => {
                             setSelectedPhone(conv.contactPhone)
                             setSelectedAccountId(conv.accountId)
                             const account = accounts.find(
-                              a => a._id === conv.accountId
+                              a => a.id === conv.accountId
                             )
                             setSelectedAccountPhone(account?.phoneNumber ?? '')
                           }}
@@ -739,7 +723,7 @@ export default function WhatsAppPage() {
                   (t.components || []) as { type: string; text?: string }[]
                 ).find(c => c.type === 'BODY')
                 return (
-                  <Card key={t._id} className="flex flex-col">
+                  <Card key={t.id} className="flex flex-col">
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
                         <CardTitle className="break-all text-sm font-semibold">
@@ -772,7 +756,7 @@ export default function WhatsAppPage() {
                             size="sm"
                             variant="outline"
                             className="flex-1 text-xs"
-                            onClick={() => handleSubmitTemplate(t._id)}
+                            onClick={() => handleSubmitTemplate(t.id)}
                           >
                             <Send className="mr-1 h-3 w-3" />
                             Submit to Meta
@@ -782,7 +766,7 @@ export default function WhatsAppPage() {
                           size="sm"
                           variant="outline"
                           className="text-destructive hover:bg-destructive/10"
-                          onClick={() => handleDeleteTemplate(t._id)}
+                          onClick={() => handleDeleteTemplate(t.id)}
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -839,7 +823,7 @@ export default function WhatsAppPage() {
           ) : (
             <div className="space-y-3">
               {accounts.map(account => (
-                <Card key={account._id}>
+                <Card key={account.id}>
                   <CardContent className="flex items-center justify-between py-4">
                     <div className="flex flex-col gap-0.5">
                       <div className="flex items-center gap-2">
@@ -875,7 +859,7 @@ export default function WhatsAppPage() {
                         size="sm"
                         variant="outline"
                         className="text-destructive hover:bg-destructive/10"
-                        onClick={() => handleDeleteAccount(account._id)}
+                        onClick={() => handleDeleteAccount(account.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -910,7 +894,7 @@ export default function WhatsAppPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {accounts.map(a => (
-                      <SelectItem key={a._id} value={a._id}>
+                      <SelectItem key={a.id} value={a.id}>
                         {a.displayName || a.name || a.phoneNumber}
                       </SelectItem>
                     ))}
@@ -942,7 +926,7 @@ export default function WhatsAppPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {approvedTemplates.map(t => (
-                        <SelectItem key={t._id} value={t.name}>
+                        <SelectItem key={t.id} value={t.name}>
                           {t.name} ({t.language})
                         </SelectItem>
                       ))}
@@ -1101,10 +1085,10 @@ export default function WhatsAppPage() {
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {botFlows.map(flow => (
-                    <Card key={flow._id || flow.id}>
+                    <Card key={flow.id} className="flex flex-col">
                       <CardHeader className="pb-2">
                         <div className="flex items-start justify-between gap-2">
-                          <CardTitle className="text-sm font-semibold">
+                          <CardTitle className="line-clamp-1 text-sm font-semibold">
                             {flow.name}
                           </CardTitle>
                           <span
@@ -1117,14 +1101,12 @@ export default function WhatsAppPage() {
                             {flow.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </div>
-                        {flow.description && (
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                            {flow.description}
-                          </p>
-                        )}
+                        <p className="mt-1 line-clamp-2 min-h-[2rem] text-xs text-muted-foreground">
+                          {flow.description}
+                        </p>
                       </CardHeader>
-                      <CardContent>
-                        <div className="mb-3 flex flex-wrap gap-1.5">
+                      <CardContent className="mt-auto">
+                        <div className="mb-3 flex h-6 flex-wrap gap-1.5">
                           <Badge variant="outline" className="text-xs">
                             {flow.steps?.length || 0} steps
                           </Badge>
@@ -1148,7 +1130,7 @@ export default function WhatsAppPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-xs"
+                            className="w-[104px] text-xs"
                             onClick={() => handleToggleBotFlow(flow)}
                           >
                             <Power className="mr-1 h-3 w-3" />
@@ -1159,7 +1141,7 @@ export default function WhatsAppPage() {
                             variant="outline"
                             className="text-destructive hover:bg-destructive/10"
                             onClick={() =>
-                              handleDeleteBotFlow(flow._id || flow.id!)
+                              handleDeleteBotFlow(flow.id)
                             }
                           >
                             <Trash2 className="h-3 w-3" />
@@ -1233,7 +1215,7 @@ export default function WhatsAppPage() {
                       </SelectTrigger>
                       <SelectContent>
                         {accounts.map(a => (
-                          <SelectItem key={a._id} value={a._id}>
+                          <SelectItem key={a.id} value={a.id}>
                             {a.displayName || a.name || a.phoneNumber}
                           </SelectItem>
                         ))}

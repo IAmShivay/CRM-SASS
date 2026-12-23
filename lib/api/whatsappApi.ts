@@ -1,7 +1,7 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface WhatsAppAccount {
-  _id: string
+  id: string
   workspaceId: string
   name: string
   displayName?: string
@@ -19,7 +19,7 @@ export interface WhatsAppAccount {
 }
 
 export interface WhatsAppTemplate {
-  _id: string
+  id: string
   workspaceId: string
   accountId: string
   name: string
@@ -42,12 +42,15 @@ export interface WhatsAppTemplate {
 }
 
 export interface WhatsAppMessage {
-  _id: string
+  id: string
   direction: 'inbound' | 'outbound'
   from: string
   to: string
   content: string
   messageType: string
+  mediaId?: string
+  mimeType?: string
+  fileName?: string
   status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed'
   waMessageId?: string
   templateName?: string
@@ -58,7 +61,7 @@ export interface WhatsAppMessage {
 }
 
 export interface WhatsAppConversation {
-  _id: string
+  id: string
   workspaceId: string
   accountId: string
   contactPhone: string
@@ -102,7 +105,25 @@ export interface SendTemplateBody {
   to: string
   templateName: string
   language: string
-  components?: object[]
+  variables?: string[]
+}
+
+export interface CreateTemplateBody {
+  workspaceId: string
+  accountId: string
+  name: string
+  category: string
+  language: string
+  headerType: string
+  headerContent?: string
+  bodyText: string
+  footerText?: string
+  buttons?: Array<{
+    type: string
+    text: string
+    url?: string
+    phoneNumber?: string
+  }>
 }
 
 export interface BroadcastBody {
@@ -132,8 +153,7 @@ export interface BotFlowStepPayload {
 }
 
 export interface WhatsAppBotFlowResponse {
-  _id: string
-  id?: string
+  id: string
   workspaceId: string
   accountId: string
   name: string
@@ -146,18 +166,7 @@ export interface WhatsAppBotFlowResponse {
   updatedAt: string
 }
 
-export const whatsappApi = createApi({
-  reducerPath: 'whatsappApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/',
-    credentials: 'include',
-  }),
-  tagTypes: [
-    'WhatsAppAccount',
-    'WhatsAppTemplate',
-    'WhatsAppConversation',
-    'WhatsAppBotFlow',
-  ],
+const whatsappApi = api.injectEndpoints({
   endpoints: builder => ({
     getAccounts: builder.query<AccountsResponse, { workspaceId: string }>({
       query: ({ workspaceId }) =>
@@ -196,14 +205,14 @@ export const whatsappApi = createApi({
       }),
       invalidatesTags: ['WhatsAppAccount'],
     }),
-    getTemplates: builder.query<TemplatesResponse, { workspaceId: string }>({
+    getWhatsAppTemplates: builder.query<TemplatesResponse, { workspaceId: string }>({
       query: ({ workspaceId }) =>
         `api/whatsapp/templates?workspaceId=${workspaceId}`,
       providesTags: ['WhatsAppTemplate'],
     }),
-    createTemplate: builder.mutation<
+    createWhatsAppTemplate: builder.mutation<
       { success: boolean; template: WhatsAppTemplate },
-      Partial<WhatsAppTemplate> & { workspaceId: string }
+      CreateTemplateBody
     >({
       query: body => ({
         url: 'api/whatsapp/templates',
@@ -234,6 +243,7 @@ export const whatsappApi = createApi({
         method: 'POST',
         body,
       }),
+      invalidatesTags: ['WhatsAppConversation'],
     }),
     broadcast: builder.mutation<
       {
@@ -253,8 +263,9 @@ export const whatsappApi = createApi({
         method: 'POST',
         body,
       }),
+      invalidatesTags: ['WhatsAppConversation'],
     }),
-    deleteTemplate: builder.mutation<
+    deleteWhatsAppTemplate: builder.mutation<
       { success: boolean },
       { id: string; workspaceId: string }
     >({
@@ -286,15 +297,36 @@ export const whatsappApi = createApi({
       }),
       invalidatesTags: ['WhatsAppTemplate'],
     }),
-    getMessages: builder.query<
-      { success: boolean; messages: WhatsAppMessage[] },
+    getWhatsAppMessages: builder.query<
+      {
+        success: boolean
+        messages: WhatsAppMessage[]
+        state: WhatsAppConversation | null
+        hasMore: boolean
+      },
       { workspaceId: string; phone: string; page?: number }
     >({
       query: ({ workspaceId, phone, page = 1 }) =>
         `api/whatsapp/conversations?workspaceId=${workspaceId}&phone=${encodeURIComponent(phone)}&page=${page}`,
       providesTags: ['WhatsAppConversation'],
     }),
-    connectFacebook: builder.mutation<
+    handoffConversation: builder.mutation<
+      { success: boolean; conversation: WhatsAppConversation },
+      {
+        id: string
+        workspaceId: string
+        action: 'take_over' | 'release'
+        assignedTo?: string
+      }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `api/whatsapp/conversations/${encodeURIComponent(id)}/handoff`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['WhatsAppConversation'],
+    }),
+    connectWhatsAppFacebook: builder.mutation<
       { success: boolean; accounts: WhatsAppAccount[] },
       { workspaceId: string; accessToken: string }
     >({
@@ -341,6 +373,7 @@ export const whatsappApi = createApi({
       { success: boolean; botFlow: WhatsAppBotFlowResponse },
       {
         id: string
+        workspaceId: string
         name?: string
         description?: string
         steps?: BotFlowStepPayload[]
@@ -359,8 +392,8 @@ export const whatsappApi = createApi({
       { success: boolean; message: string },
       { id: string; workspaceId: string }
     >({
-      query: ({ id }) => ({
-        url: `api/whatsapp/bot-flows/${id}`,
+      query: ({ id, workspaceId }) => ({
+        url: `api/whatsapp/bot-flows/${id}?workspaceId=${workspaceId}`,
         method: 'DELETE',
       }),
       invalidatesTags: ['WhatsAppBotFlow'],
@@ -373,17 +406,18 @@ export const {
   useCreateAccountMutation,
   useUpdateAccountMutation,
   useDeleteAccountMutation,
-  useGetTemplatesQuery,
-  useCreateTemplateMutation,
+  useGetWhatsAppTemplatesQuery,
+  useCreateWhatsAppTemplateMutation,
   useGetConversationsQuery,
   useSendMessageMutation,
   useSendTemplateMutation,
   useBroadcastMutation,
-  useDeleteTemplateMutation,
+  useDeleteWhatsAppTemplateMutation,
   useSubmitTemplateMutation,
   useSyncTemplatesMutation,
-  useGetMessagesQuery,
-  useConnectFacebookMutation,
+  useGetWhatsAppMessagesQuery,
+  useHandoffConversationMutation,
+  useConnectWhatsAppFacebookMutation,
   useGetBotFlowsQuery,
   useCreateBotFlowMutation,
   useUpdateBotFlowMutation,

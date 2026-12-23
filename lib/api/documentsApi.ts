@@ -1,7 +1,6 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface ProjectDocument {
-  _id: string
   id: string
   title: string
   content: string
@@ -38,10 +37,7 @@ export interface CreateDocumentBody {
   tags?: string[]
 }
 
-export const documentsApi = createApi({
-  reducerPath: 'documentsApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['Document'],
+const documentsApi = api.injectEndpoints({
   endpoints: builder => ({
     getDocuments: builder.query<
       DocumentsResponse,

@@ -68,8 +68,10 @@ export function StatsCards() {
     current: number,
     previous: number
   ): { change: string; trend: 'up' | 'down' } => {
-    if (previous === 0) return { change: '+0%', trend: 'up' }
-    const changePercent = ((current - previous) / previous) * 100
+    const cur = Number(current) || 0
+    const prev = Number(previous) || 0
+    if (prev === 0) return { change: '+0%', trend: 'up' }
+    const changePercent = ((cur - prev) / prev) * 100
     return {
       change: `${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(1)}%`,
       trend: changePercent >= 0 ? 'up' : 'down',
@@ -139,7 +141,7 @@ export function StatsCards() {
     },
     {
       title: 'Conversion Rate',
-      value: formatPercentage(data.conversionRate),
+      value: formatPercentage(Number(data.conversionRate) || 0),
       change: conversionChange.change,
       trend: conversionChange.trend,
       icon: Target,
@@ -155,7 +157,7 @@ export function StatsCards() {
     },
     {
       title: 'Growth',
-      value: formatPercentage(data.growth),
+      value: formatPercentage(Number(data.growth) || 0),
       change: growthChange.change,
       trend: growthChange.trend,
       icon: TrendingUp,

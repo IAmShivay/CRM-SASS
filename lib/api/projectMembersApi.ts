@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface ProjectMemberUser {
   id: string
@@ -37,10 +37,7 @@ export interface AddMemberBody {
   roleId: string
 }
 
-export const projectMembersApi = createApi({
-  reducerPath: 'projectMembersApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/', credentials: 'include' }),
-  tagTypes: ['ProjectMember'],
+const projectMembersApi = api.injectEndpoints({
   endpoints: builder => ({
     getProjectMembers: builder.query<ProjectMembersResponse, string>({
       query: projectId => `api/projects/${projectId}/members`,

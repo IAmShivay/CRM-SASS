@@ -1,9 +1,9 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface CallSettingsResponse {
   success: boolean
   settings: {
-    _id: string
+    id: string
     workspaceId: string
     provider: 'telecmi' | 'exotel' | 'custom'
     apiKey: string
@@ -18,7 +18,7 @@ export interface CallSettingsResponse {
 }
 
 export interface CallLog {
-  _id: string
+  id: string
   workspaceId: string
   caller: string
   recipient: string
@@ -40,13 +40,7 @@ export interface InitiateCallResponse {
   message?: string
 }
 
-export const callsApi = createApi({
-  reducerPath: 'callsApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/',
-    credentials: 'include',
-  }),
-  tagTypes: ['CallSettings', 'CallLog'],
+const callsApi = api.injectEndpoints({
   endpoints: builder => ({
     getCallSettings: builder.query<
       CallSettingsResponse,

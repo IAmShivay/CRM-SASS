@@ -48,10 +48,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
-  useGetProductsQuery,
-  useCreateProductMutation,
-  useUpdateProductMutation,
-  useDeleteProductMutation,
+  useGetFmcgProductsQuery,
+  useCreateFmcgProductMutation,
+  useUpdateFmcgProductMutation,
+  useDeleteFmcgProductMutation,
   type FmcgProductRecord,
 } from '@/lib/api/fmcgApi'
 
@@ -94,7 +94,7 @@ export function ProductList({ workspaceId }: ProductListProps) {
   const [form, setForm] = useState(emptyForm)
   const [page, setPage] = useState(1)
 
-  const { data, isLoading } = useGetProductsQuery({
+  const { data, isLoading } = useGetFmcgProductsQuery({
     workspaceId,
     page,
     limit: 20,
@@ -102,9 +102,9 @@ export function ProductList({ workspaceId }: ProductListProps) {
     category: categoryFilter || undefined,
   })
 
-  const [createProduct, { isLoading: creating }] = useCreateProductMutation()
-  const [updateProduct, { isLoading: updating }] = useUpdateProductMutation()
-  const [deleteProduct, { isLoading: deleting }] = useDeleteProductMutation()
+  const [createProduct, { isLoading: creating }] = useCreateFmcgProductMutation()
+  const [updateProduct, { isLoading: updating }] = useUpdateFmcgProductMutation()
+  const [deleteProduct, { isLoading: deleting }] = useDeleteFmcgProductMutation()
 
   const products = data?.products || []
   const pagination = data?.pagination
@@ -177,7 +177,7 @@ export function ProductList({ workspaceId }: ProductListProps) {
 
     try {
       if (editingProduct) {
-        await updateProduct({ id: editingProduct._id, ...payload }).unwrap()
+        await updateProduct({ id: editingProduct.id, ...payload }).unwrap()
         toast.success('Product updated successfully')
       } else {
         await createProduct(payload).unwrap()
@@ -259,7 +259,7 @@ export function ProductList({ workspaceId }: ProductListProps) {
               </TableRow>
             ) : (
               products.map(product => (
-                <TableRow key={product._id}>
+                <TableRow key={product.id}>
                   <TableCell>
                     <div>
                       <div className="font-medium">{product.name}</div>
@@ -300,7 +300,7 @@ export function ProductList({ workspaceId }: ProductListProps) {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
-                          onClick={() => setDeleteId(product._id)}
+                          onClick={() => setDeleteId(product.id)}
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete

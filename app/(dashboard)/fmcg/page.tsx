@@ -25,7 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { useAppSelector } from '@/lib/hooks'
 import {
-  useGetProductsQuery,
+  useGetFmcgProductsQuery,
   useGetBatchesQuery,
   useGetLicensesQuery,
   useGetTestReportsQuery,
@@ -52,7 +52,7 @@ export default function FmcgPage() {
   const { currentWorkspace } = useAppSelector(state => state.workspace)
   const workspaceId = currentWorkspace?.id || ''
 
-  const { data: productsData } = useGetProductsQuery(
+  const { data: productsData } = useGetFmcgProductsQuery(
     { workspaceId, limit: 1 },
     { skip: !workspaceId }
   )
@@ -102,10 +102,10 @@ export default function FmcgPage() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `fssai-export-${currentWorkspace.name}-${new Date().toISOString().split('T')[0]}.xlsx`
+      a.download = `fssai-export-${currentWorkspace.name}-${new Date().toISOString().split('T')[0]}.csv`
       a.click()
       URL.revokeObjectURL(url)
-      toast.success('FSSAI data exported as Excel')
+      toast.success('FSSAI data exported as CSV')
     } catch {
       toast.error('Failed to export FSSAI data')
     } finally {

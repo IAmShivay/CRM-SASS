@@ -1,7 +1,7 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface AssetRecord {
-  _id: string
+  id: string
   workspaceId: string
   name: string
   category: string
@@ -42,7 +42,7 @@ export interface AssetRecord {
   }
   notes?: string
   createdBy?: {
-    _id: string
+    id: string
     fullName: string
     email: string
   }
@@ -116,7 +116,7 @@ export interface AssetStats {
   }
   totalPortfolioValue: number
   categoryBreakdown: Array<{
-    _id: string
+    id: string
     count: number
     totalValue: number
   }>
@@ -124,13 +124,7 @@ export interface AssetStats {
   overdueReturns: number
 }
 
-export const assetApi = createApi({
-  reducerPath: 'assetApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/assets',
-    credentials: 'include',
-  }),
-  tagTypes: ['Asset', 'AssetStats'],
+const assetApi = api.injectEndpoints({
   endpoints: builder => ({
     getAssets: builder.query<
       {
@@ -151,13 +145,13 @@ export const assetApi = createApi({
             searchParams.append(key, value.toString())
           }
         })
-        return `?${searchParams.toString()}`
+        return `api/assets?${searchParams.toString()}`
       },
       providesTags: ['Asset'],
     }),
 
     getAsset: builder.query<{ asset: AssetRecord }, string>({
-      query: id => `/${id}`,
+      query: id => `api/assets/${id}`,
       providesTags: (result, error, id) => [{ type: 'Asset', id }],
     }),
 
@@ -166,13 +160,13 @@ export const assetApi = createApi({
       CreateAssetRequest
     >({
       query: body => ({
-        url: '',
+        url: 'api/assets',
         method: 'POST',
         body,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(assetApi.util.invalidateTags(['Asset', 'AssetStats']))
+        dispatch(api.util.invalidateTags(['Asset', 'AssetStats']))
       },
     }),
 
@@ -181,14 +175,14 @@ export const assetApi = createApi({
       UpdateAssetRequest
     >({
       query: ({ id, ...body }) => ({
-        url: `/${id}`,
+        url: `api/assets/${id}`,
         method: 'PUT',
         body,
       }),
       async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
         await queryFulfilled
         dispatch(
-          assetApi.util.invalidateTags([
+          api.util.invalidateTags([
             { type: 'Asset', id },
             'Asset',
             'AssetStats',
@@ -202,12 +196,12 @@ export const assetApi = createApi({
       string
     >({
       query: id => ({
-        url: `/${id}`,
+        url: `api/assets/${id}`,
         method: 'DELETE',
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(assetApi.util.invalidateTags(['Asset', 'AssetStats']))
+        dispatch(api.util.invalidateTags(['Asset', 'AssetStats']))
       },
     }),
 
@@ -217,7 +211,7 @@ export const assetApi = createApi({
         if (params.workspaceId) {
           searchParams.append('workspaceId', params.workspaceId)
         }
-        return `../assets/stats?${searchParams.toString()}`
+        return `api/assets/stats?${searchParams.toString()}`
       },
       providesTags: ['AssetStats'],
     }),

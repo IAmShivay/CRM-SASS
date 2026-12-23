@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { api } from './index'
 
 export interface Role {
   id: string
@@ -37,55 +37,47 @@ export interface UpdateRoleRequest {
   permissions?: string[]
 }
 
-export const roleApi = createApi({
-  reducerPath: 'roleApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: '/api/roles',
-    prepareHeaders: headers => {
-      headers.set('Content-Type', 'application/json')
-      return headers
-    },
-  }),
-  tagTypes: ['Role', 'Permission'],
+const roleApi = api.injectEndpoints({
   endpoints: builder => ({
-    getRoles: builder.query<Role[], void>({
-      query: () => '',
+    getRoles: builder.query<Role[], string>({
+      query: (workspaceId) => `api/roles?workspaceId=${workspaceId}`,
+      transformResponse: (response: any) => response.roles || response,
       providesTags: ['Role'],
     }),
     getRole: builder.query<Role, string>({
-      query: id => `/${id}`,
+      query: id => `api/roles/${id}`,
       providesTags: (result, error, id) => [{ type: 'Role', id }],
     }),
     createRole: builder.mutation<Role, CreateRoleRequest>({
       query: role => ({
-        url: '',
+        url: 'api/roles',
         method: 'POST',
         body: role,
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(roleApi.util.invalidateTags(['Role']))
+        dispatch(api.util.invalidateTags(['Role']))
       },
     }),
     updateRole: builder.mutation<Role, UpdateRoleRequest>({
       query: ({ id, ...patch }) => ({
-        url: `/${id}`,
-        method: 'PATCH',
+        url: `api/roles/${id}`,
+        method: 'PUT',
         body: patch,
       }),
       async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(roleApi.util.invalidateTags([{ type: 'Role', id }]))
+        dispatch(api.util.invalidateTags([{ type: 'Role', id }]))
       },
     }),
     deleteRole: builder.mutation<void, string>({
       query: id => ({
-        url: `/${id}`,
+        url: `api/roles/${id}`,
         method: 'DELETE',
       }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled
-        dispatch(roleApi.util.invalidateTags(['Role']))
+        dispatch(api.util.invalidateTags(['Role']))
       },
     }),
   }),
