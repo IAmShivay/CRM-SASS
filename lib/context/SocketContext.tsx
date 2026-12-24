@@ -131,7 +131,11 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     try {
       // On Vercel (serverless) WebSocket upgrades are not supported by rewrites,
       // so connect directly to the backend WSS endpoint when configured.
-      const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || undefined
+      const socketUrl =
+        process.env.NEXT_PUBLIC_SOCKET_URL ||
+        (typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')
+          ? 'wss://129-154-45-177.sslip.io'
+          : undefined)
       const newSocket = io(socketUrl, {
         path: '/api/socket',
         autoConnect: true,
