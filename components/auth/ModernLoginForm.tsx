@@ -152,6 +152,7 @@ export function ModernLoginForm() {
 
         dispatch(
           loginSuccess({
+            token: result.token,
             user: {
               id: result.user.id,
               email: result.user.email,

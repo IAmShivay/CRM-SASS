@@ -386,7 +386,7 @@ export default function NotificationsPage() {
                             <div className="mt-2 flex items-center text-xs text-muted-foreground">
                               <Clock className="mr-1 h-3 w-3" />
                               {formatDistanceToNow(
-                                new Date(notification.timestamp),
+                                new Date(notification.timestamp || (notification as any).createdAt || Date.now()),
                                 {
                                   addSuffix: true,
                                 }

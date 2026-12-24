@@ -7,6 +7,7 @@ export interface AuthResponse {
   message: string
   requiresTwoFactor?: boolean
   requiresVerification?: boolean
+  token?: string
   user?: any
   workspace?: any
 }

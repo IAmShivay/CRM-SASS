@@ -23,6 +23,7 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
           if (data.valid && data.user) {
             dispatch(
               loginSuccess({
+                token: data.token,
                 user: {
                   id: data.user.id,
                   email: data.user.email,

@@ -269,7 +269,7 @@ export function NotificationBell({ className }: NotificationBellProps) {
                     </p>
                     <div className="mt-1 flex items-center justify-between">
                       <p className="text-xs text-muted-foreground">
-                        {getTimeAgo(notification.timestamp.toString())}
+                        {getTimeAgo((notification.timestamp || (notification as any).createdAt || new Date()).toString())}
                       </p>
                       <button
                         className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"

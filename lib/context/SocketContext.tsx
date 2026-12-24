@@ -129,9 +129,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
 
   const initializeSocket = useCallback(async () => {
     try {
-      const newSocket = io({
+      // On Vercel (serverless) WebSocket upgrades are not supported by rewrites,
+      // so connect directly to the backend WSS endpoint when configured.
+      const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || undefined
+      const newSocket = io(socketUrl, {
         path: '/api/socket',
         autoConnect: true,
+        withCredentials: true,
+        auth: auth.token ? { token: auth.token } : undefined,
+        transports: ['websocket', 'polling'],
       })
 
       newSocket.on('connect', () => {
@@ -202,7 +208,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     return () => {
       disconnectSocket()
     }
-  }, [auth.isAuthenticated, auth.user?.id, workspace.currentWorkspace?.id])
+  }, [auth.isAuthenticated, auth.token, auth.user?.id, workspace.currentWorkspace?.id])
 
   const joinChatRoom = (chatRoomId: string) => {
     if (socket) {
