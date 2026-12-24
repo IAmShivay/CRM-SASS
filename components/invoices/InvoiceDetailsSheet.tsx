@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   IndianRupee,
   Calendar,
@@ -52,6 +52,7 @@ import {
   useSendInvoiceMutation,
   type InvoiceType,
 } from '@/lib/api/invoiceApi'
+import { normalizeInvoice } from '@/lib/utils/invoice'
 
 interface InvoiceDetailsSheetProps {
   invoice: InvoiceType
@@ -82,7 +83,7 @@ export function InvoiceDetailsSheet({
   const [paymentRef, setPaymentRef] = useState('')
   const [paymentNotes, setPaymentNotes] = useState('')
 
-  const { data } = useGetInvoiceQuery(
+  const { data, isFetching } = useGetInvoiceQuery(
     { id: invoice.id, workspaceId },
     { skip: !open }
   )
@@ -91,8 +92,23 @@ export function InvoiceDetailsSheet({
     useRecordPaymentMutation()
   const [sendInvoice, { isLoading: sendLoading }] = useSendInvoiceMutation()
 
-  const fullInvoice = data?.invoice || invoice
+  // The list endpoint can omit tax fields / line items, so fill in any
+  // missing numbers before rendering (and while the detail query loads).
+  const rawInvoice = data?.invoice ?? invoice
+  const fullInvoice = useMemo(() => normalizeInvoice(rawInvoice), [rawInvoice])
   const payments = data?.payments || []
+  const invoiceStatus = fullInvoice.status || 'draft'
+
+  const formatDate = (value?: string) => {
+    if (!value) return '—'
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return '—'
+    return date.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  }
 
   const handleRecordPayment = async () => {
     const amount = parseFloat(paymentAmount)
@@ -142,12 +158,15 @@ export function InvoiceDetailsSheet({
                 <SheetTitle className="flex items-center gap-2">
                   <FileText className="h-5 w-5" />
                   {fullInvoice.invoiceNumber}
+                  {isFetching && (
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
                 </SheetTitle>
                 <Badge
                   variant="secondary"
-                  className={`mt-1 text-xs capitalize ${statusColors[fullInvoice.status]}`}
+                  className={`mt-1 text-xs capitalize ${statusColors[invoiceStatus] || ''}`}
                 >
-                  {fullInvoice.status.replace('_', ' ')}
+                  {invoiceStatus.replace('_', ' ')}
                 </Badge>
               </div>
             </div>
@@ -199,21 +218,13 @@ export function InvoiceDetailsSheet({
                 <div>
                   <p className="text-xs text-muted-foreground">Invoice Date</p>
                   <p className="text-sm">
-                    {new Date(fullInvoice.invoiceDate).toLocaleDateString(
-                      'en-IN',
-                      { day: 'numeric', month: 'long', year: 'numeric' }
-                    )}
+                    {formatDate(fullInvoice.invoiceDate)}
                   </p>
                 </div>
                 {fullInvoice.dueDate && (
                   <div>
                     <p className="text-xs text-muted-foreground">Due Date</p>
-                    <p className="text-sm">
-                      {new Date(fullInvoice.dueDate).toLocaleDateString(
-                        'en-IN',
-                        { day: 'numeric', month: 'long', year: 'numeric' }
-                      )}
-                    </p>
+                    <p className="text-sm">{formatDate(fullInvoice.dueDate)}</p>
                   </div>
                 )}
               </div>
@@ -320,11 +331,11 @@ export function InvoiceDetailsSheet({
               </div>
 
               {/* Actions */}
-              {fullInvoice.status !== 'cancelled' && (
+              {invoiceStatus !== 'cancelled' && (
                 <>
                   <Separator />
                   <div className="flex gap-2">
-                    {fullInvoice.status === 'draft' && (
+                    {invoiceStatus === 'draft' && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -371,10 +382,16 @@ export function InvoiceDetailsSheet({
                         >
                           <div>
                             <p className="font-medium">
-                              ₹{payment.amount.toLocaleString('en-IN')}
+                              ₹
+                              {Number(payment.amount || 0).toLocaleString(
+                                'en-IN'
+                              )}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {payment.paymentMethod.toUpperCase()} ·{' '}
+                              {String(
+                                payment.paymentMethod || 'other'
+                              ).toUpperCase()}{' '}
+                              ·{' '}
                               {new Date(payment.paymentDate).toLocaleDateString(
                                 'en-IN',
                                 {

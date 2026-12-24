@@ -355,12 +355,18 @@ export function InvoiceList() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        ₹{invoice.grandTotal.toLocaleString('en-IN')}
+                        ₹
+                        {Number(invoice.grandTotal || 0).toLocaleString(
+                          'en-IN'
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
-                        {invoice.amountDue > 0 ? (
+                        {Number(invoice.amountDue || 0) > 0 ? (
                           <span className="font-medium text-orange-600">
-                            ₹{invoice.amountDue.toLocaleString('en-IN')}
+                            ₹
+                            {Number(invoice.amountDue || 0).toLocaleString(
+                              'en-IN'
+                            )}
                           </span>
                         ) : (
                           <span className="text-green-600">Paid</span>
