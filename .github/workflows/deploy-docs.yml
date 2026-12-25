@@ -35,7 +35,7 @@ jobs:
           cp docs/api-docs/index.html docs/api-docs/_site/
           cp docs/formiq-logo.png docs/api-docs/_site/
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/api-docs/_site
 
