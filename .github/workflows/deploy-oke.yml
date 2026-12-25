@@ -62,7 +62,7 @@ jobs:
         with:
           platforms: arm64
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ${{ env.OCIR_REGISTRY }}
           username: ${{ vars.OCIR_NAMESPACE }}/${{ secrets.OCI_USER }}
