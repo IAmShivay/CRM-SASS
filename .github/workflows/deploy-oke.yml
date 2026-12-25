@@ -68,7 +68,7 @@ jobs:
           username: ${{ vars.OCIR_NAMESPACE }}/${{ secrets.OCI_USER }}
           password: ${{ secrets.OCI_AUTH_TOKEN }}
 
-      - uses: docker/build-push-action@v5
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
